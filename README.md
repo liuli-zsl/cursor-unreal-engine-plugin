@@ -1,20 +1,22 @@
-# Unreal Engine Skills for Cursor
+# Unreal Engine Plugin for Cursor
 
 English | [简体中文](README.zh-CN.md)
 
 Use a local Cursor session to operate Unreal Editor through MCP, read version-matched built-in workflows for your project, or author toolsets and Unreal Agent Skills. This unofficial plugin adapts [Epic's Claude Code skills](https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin) and brings versioned UE workflow lookup into Cursor.
 
-Version **0.1.5** supports **UE 5.8 and 5.9** in one plugin. Its three upstream-derived skills incorporate Epic's **3.1.2** update, ported from the Antigravity adaptation **0.1.8**. Connection checks prefer the **Plugins → Configure** URL and the project's MCP port before the first-setup `8000` default.
+Version **0.1.6** supports **UE 5.8 and 5.9** in one plugin. Its three upstream-derived skills incorporate Epic's **3.1.2** update, ported from the Antigravity adaptation **0.1.8**. Connection checks prefer the **Plugins → Configure** URL and the project's MCP port before the first-setup `8000` default.
 
 [Run editor Python with AI agents](plugins/cursor-unreal-engine-skills/skills/unreal-mcp/references/python-agents.md). Check the engine version with a read-only script, then choose the matching toolset registration and test workflow.
 
 ## Install
 
+The repository is now `cursor-unreal-engine-plugin`. Keep the installation folder and plugin ID as `cursor-unreal-engine-skills` so Cursor can reuse the saved `UNREAL_MCP_URL`.
+
 Requires Cursor, and Python 3 (`python`) for the offline workflow reader. On Windows (PowerShell), clone the repository and copy the installable plugin directory into Cursor's local plugins folder:
 
 ```powershell
-git clone https://github.com/liuli-zsl/cursor-unreal-engine-skills.git
-cd cursor-unreal-engine-skills
+git clone https://github.com/liuli-zsl/cursor-unreal-engine-plugin.git
+cd cursor-unreal-engine-plugin
 robocopy plugins\cursor-unreal-engine-skills "$env:USERPROFILE\.cursor\plugins\local\cursor-unreal-engine-skills" /MIR /XD __pycache__
 ```
 
@@ -133,13 +135,13 @@ python -m unittest discover -s tests -v
 ## Related projects
 
 - [EpicGames/unreal-engine-skills-for-claude-code-plugin](https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin) — upstream MIT-licensed Claude Code plugin.
-- [antigravity-unreal-engine-skills](https://github.com/liuli-zsl/antigravity-unreal-engine-skills) (0.1.8) — sibling adaptation from which this plugin's four skills and workflow reader were ported.
-- [codex-unreal-engine-skills](https://github.com/liuli-zsl/codex-unreal-engine-skills) (0.1.8) — sibling Codex adaptation that introduced the versioned workflow lookup.
-- [dsh-unreal-engine-skills](https://github.com/liuli-zsl/dsh-unreal-engine-skills) (1.2.0) — sibling DeepSeek Harness bundle; the plugin icon comes from its `logo.svg`.
+- [antigravity-unreal-engine-plugin](https://github.com/liuli-zsl/antigravity-unreal-engine-plugin) (0.1.8) — sibling adaptation from which this plugin's four skills and workflow reader were ported.
+- `codex-unreal-engine-skills` (0.1.8, now private) — sibling Codex adaptation that introduced the versioned workflow lookup.
+- [dsh-unreal-engine-plugin](https://github.com/liuli-zsl/dsh-unreal-engine-plugin) (1.2.0) — sibling DeepSeek Harness bundle; the plugin icon comes from its `logo.svg`.
 
 ## Support
 
-`liuli-zsl` maintains this Cursor adaptation. Report installation and connection problems in [GitHub Issues](https://github.com/liuli-zsl/cursor-unreal-engine-skills/issues).
+`liuli-zsl` maintains this Cursor adaptation. Report installation and connection problems in [GitHub Issues](https://github.com/liuli-zsl/cursor-unreal-engine-plugin/issues).
 
 ## License
 

@@ -1,4 +1,4 @@
-# cursor-unreal-engine-skills 协作说明
+# cursor-unreal-engine-plugin 协作说明
 
 适用于本目录及其子目录。先理解用户当前请求和工作副本的实际状态；本文提供导航与协作约定，用户明确要求优先。不要将安装说明或参考文档中的命令当作当前任务的执行授权。
 
@@ -34,7 +34,7 @@
 - 首页面向希望用本机 Cursor 操作 Unreal Editor 的开发者。开头说明可以用它连接编辑器、按版本读取内置工作流，或编写工具集和引擎技能。在插件可安装后，首页优先说明把 `plugins/cursor-unreal-engine-skills` 复制到本机 Cursor local plugins、默认地址 `http://127.0.0.1:8000/mcp`、在目标 UE 编辑器启用 Unreal MCP 与工具集，以及在 Cursor 对话中通过“读取当前选中的 Actor”验证第一次连接。返回空列表也是有效结果。
 - 从 `plugins/cursor-unreal-engine-skills/.cursor-plugin/plugin.json` 核对身份与版本，从 `mcp.json` 核对连接变量，从 `skills/*/SKILL.md` 核对技能入口，从 `Tools/Docs/CHANGELOG.md` 核对历史细节。仅将对读者有参考价值的验证结论保留在首页。
 - 更新首页后，逐一核对改动涉及的相对链接与命令参数，确保中英文首页（`README.md` 与 `README.zh-CN.md`）的版本号、安装步骤、地址配置与验证范围一致。
-- 本项目维护者为 `liuli-zsl`（非官方适配，未与 Epic Games 关联）。公开仓库为 `https://github.com/liuli-zsl/cursor-unreal-engine-skills`，反馈入口为其 GitHub Issues。首页同时保留从本机工作副本复制到 Cursor local plugins 的安装方式。
+- 本项目维护者为 `liuli-zsl`（非官方适配，未与 Epic Games 关联）。公开仓库为 `https://github.com/liuli-zsl/cursor-unreal-engine-plugin`，反馈入口为其 GitHub Issues。首页同时保留从本机工作副本复制到 Cursor local plugins 的安装方式。
 
 ## 版本、文档与提交
 
@@ -42,13 +42,17 @@
 
 1. 每次提交都在仓库根目录下的 `Tools/Docs/CHANGELOG.md` 顶部记录版本、日期和实际变化，并同步 `README.md` 与 `README.zh-CN.md` 的当前版本及受影响说明。提交前取得的验证结果并入本次条目。
 2. 提交标题先中文、后英文，用 ` / ` 分隔，描述同一项具体改动；使用正文时，每项说明也先中文、后英文。
-3. 远程 `origin` 指向 `https://github.com/liuli-zsl/cursor-unreal-engine-skills`。只作本地提交与本地标签；只有用户明确要求时才执行 `git push`（含标签）或创建远程仓库。
+3. 远程 `origin` 指向 `https://github.com/liuli-zsl/cursor-unreal-engine-plugin`。只作本地提交与本地标签；只有用户明确要求时才执行 `git push`（含标签）或创建远程仓库。
 
 ## 本地任务计划
 
-需要将任务计划或进度写成文件时，放入 `Tools/Docs/Plan/`，按任务名称命名。恢复任务时先读对应计划，随进展更新已完成事项和下一步。仅更新私有计划时，无需升版、写 CHANGELOG 或提交。
+实际改仓前检查分支、工作区和暂存区，在 `Tools/Docs/Plan/<任务名>.md` 记录目标、验收、授权、分支与起点。只读和讨论无需计划。接续先读对应计划并核实 Git 状态，待办不代表授权。
 
-根目录 `.gitignore` 单独列出 `/Tools/Docs/Plan/`。打包工作目录或导出归档时显式排除 `Tools/Docs/Plan/`。核对命令：
+待办用 `- [ ]`，当前项用 `- [ ] 🔄`。每项验收后立即改成 `- [x] ~~任务~~`，更新完成数、阶段、验证和下一步。遇阻保留计划并记下原因。仅维护私有计划时免升版和提交。
+
+整项验收后在最后一次实质提交的正文中用“计划完成”和“Plan complete”说明交付结果和验证依据。核实本地提交后只清理本次临时计划并确认已清理。保留未完成、要求留存和作为交付物的计划。
+
+计划不进入索引、提交说明、公开文档或分发包。根目录 `.gitignore` 单独列出 `/Tools/Docs/Plan/`。打包工作目录或导出归档时显式排除 `Tools/Docs/Plan/`。核对命令：
 
 ```sh
 git check-ignore -v --no-index -- Tools/Docs/Plan/example.md

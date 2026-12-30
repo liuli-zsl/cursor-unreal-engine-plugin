@@ -1,6 +1,11 @@
-# cursor-unreal-engine-skills 变更记录
+# cursor-unreal-engine-plugin 变更记录
 
 按版本记录本仓库及可安装插件的实际修改与验证范围，最新版本置顶。
+
+## 0.1.6 — 2026-12-30
+
+- GitHub 仓库改名为 `cursor-unreal-engine-plugin`。更新克隆命令、插件主页、反馈和来源链接。安装目录、市场标识及插件 ID 仍为 `cursor-unreal-engine-skills`，沿用已保存的 MCP 地址。
+- 13 项工作流和连接解析测试通过。未重载 Cursor。
 
 ## 0.1.5 — 2026-12-14
 

@@ -1,20 +1,22 @@
-# Unreal Engine Skills for Cursor
+# Unreal Engine Plugin for Cursor
 
 [English](README.md) | 简体中文
 
 在本地 Cursor 会话中通过 MCP 操作 Unreal Editor、按目标版本检索内置引擎工作流，或编写工具集与 Unreal Agent Skill。本插件基于 [Epic 官方 Claude Code 插件](https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin) 改编，为非官方适配版。
 
-当前版本 **0.1.5**，同一插件支持 **UE 5.8 和 5.9**。三个源自上游的技能已同步 Epic **3.1.2** 更新，内容从 Antigravity 适配版 **0.1.8** 迁入。连接诊断优先使用 **Plugins → Configure** 中的地址与工程端口，不再默认先探 `8000`。
+当前版本 **0.1.6**，同一插件支持 **UE 5.8 和 5.9**。三个源自上游的技能已同步 Epic **3.1.2** 更新，内容从 Antigravity 适配版 **0.1.8** 迁入。连接诊断优先使用 **Plugins → Configure** 中的地址与工程端口，不再默认先探 `8000`。
 
 [用 AI 智能体运行编辑器 Python](plugins/cursor-unreal-engine-skills/skills/unreal-mcp/references/python-agents.md)。先用只读示例核对引擎版本，再按版本选择工具集注册和测试方式。
 
 ## 安装
 
+仓库现名为 `cursor-unreal-engine-plugin`。安装目录和插件标识仍为 `cursor-unreal-engine-skills`，继续使用已保存的 `UNREAL_MCP_URL`。
+
 需要 Cursor，以及 Python 3（`python`，供离线工作流读取器使用）。在 Windows（PowerShell）中克隆仓库，再把可安装插件目录复制到 Cursor 的本地插件目录：
 
 ```powershell
-git clone https://github.com/liuli-zsl/cursor-unreal-engine-skills.git
-cd cursor-unreal-engine-skills
+git clone https://github.com/liuli-zsl/cursor-unreal-engine-plugin.git
+cd cursor-unreal-engine-plugin
 robocopy plugins\cursor-unreal-engine-skills "$env:USERPROFILE\.cursor\plugins\local\cursor-unreal-engine-skills" /MIR /XD __pycache__
 ```
 
@@ -133,13 +135,13 @@ python -m unittest discover -s tests -v
 ## 相关项目
 
 - [EpicGames/unreal-engine-skills-for-claude-code-plugin](https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin) — 上游 MIT 开源 Claude Code 插件。
-- [antigravity-unreal-engine-skills](https://github.com/liuli-zsl/antigravity-unreal-engine-skills)（0.1.8）— 兄弟 Antigravity 适配仓库，本插件的四个技能与工作流读取器从该版本迁入。
-- [codex-unreal-engine-skills](https://github.com/liuli-zsl/codex-unreal-engine-skills)（0.1.8）— 兄弟 Codex 适配仓库，版本化工作流检索始于此版本。
-- [dsh-unreal-engine-skills](https://github.com/liuli-zsl/dsh-unreal-engine-skills)（1.2.0）— 兄弟 DeepSeek Harness 插件，插件图标来自其 `logo.svg`。
+- [antigravity-unreal-engine-plugin](https://github.com/liuli-zsl/antigravity-unreal-engine-plugin)（0.1.8）— 兄弟 Antigravity 适配仓库，本插件的四个技能与工作流读取器从该版本迁入。
+- `codex-unreal-engine-skills`（0.1.8，现为私有）— 兄弟 Codex 适配仓库，版本化工作流检索始于此版本。
+- [dsh-unreal-engine-plugin](https://github.com/liuli-zsl/dsh-unreal-engine-plugin)（1.2.0）— 兄弟 DeepSeek Harness 插件，插件图标来自其 `logo.svg`。
 
 ## 支持与反馈
 
-本 Cursor 适配版由 `liuli-zsl` 维护。安装或连接问题可在 [GitHub Issues](https://github.com/liuli-zsl/cursor-unreal-engine-skills/issues) 反馈。
+本 Cursor 适配版由 `liuli-zsl` 维护。安装或连接问题可在 [GitHub Issues](https://github.com/liuli-zsl/cursor-unreal-engine-plugin/issues) 反馈。
 
 ## 许可证
 
