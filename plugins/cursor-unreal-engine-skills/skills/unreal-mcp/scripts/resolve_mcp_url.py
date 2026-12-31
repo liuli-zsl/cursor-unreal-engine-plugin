@@ -3,10 +3,11 @@
 Priority (never prefer the first-setup default while a configured address exists):
 
 1. ``--url``
-2. environment variable ``UNREAL_MCP_URL``
-3. recent Cursor ``mcpprocess`` / structured logs for this plugin's origin
-4. project ``EditorPerProjectUserSettings.ini`` ``ServerPortNumber`` / ``ServerUrlPath``
-5. only then the UE first-setup default ``http://127.0.0.1:8000/mcp``
+2. explicit editor URL in the plugin's local ``.mcp.json``
+3. environment variable ``UNREAL_MCP_URL``
+4. recent Cursor ``mcpprocess`` / structured logs for this plugin's origin
+5. project ``EditorPerProjectUserSettings.ini`` ``ServerPortNumber`` / ``ServerUrlPath``
+6. only then the UE first-setup default ``http://127.0.0.1:8000/mcp``
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ from urllib.parse import urlsplit
 from pathlib import Path
 
 DEFAULT_URL = "http://127.0.0.1:8000/mcp"
+LOCAL_CONFIG = Path(__file__).resolve().parents[3] / ".mcp.json"
 EDITOR_MARKER = "plugin-cursor-unreal-engine-skills-unreal"
 INSIGHTS_MARKER = EDITOR_MARKER + "-insights"
 ORIGIN_RE = re.compile(
@@ -149,6 +151,18 @@ def resolve_url(
 ) -> tuple[str, str]:
     if explicit:
         return normalize_url(explicit), "--url"
+    if LOCAL_CONFIG.is_file():
+        data = json.loads(LOCAL_CONFIG.read_text(encoding="utf-8-sig"))
+        servers = data.get("mcpServers", data) if isinstance(data, dict) else None
+        if not isinstance(servers, dict):
+            raise ValueError("Invalid plugin .mcp.json")
+        if "unreal" in servers:
+            editor = servers["unreal"]
+            url = editor.get("url") if isinstance(editor, dict) else None
+            if not isinstance(url, str):
+                raise ValueError("Expected an editor URL in .mcp.json")
+            if url != "${UNREAL_MCP_URL}":
+                return normalize_url(url), "plugin .mcp.json"
     env = os.environ.get("UNREAL_MCP_URL", "").strip()
     if env:
         return normalize_url(env), "env UNREAL_MCP_URL"
@@ -260,7 +274,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         url, source = resolve_url(args.url, args.project, allow_default=not args.no_default)
-    except ValueError as exc:
+    except (OSError, ValueError) as exc:
         print(str(exc), file=sys.stderr)
         return 2
 

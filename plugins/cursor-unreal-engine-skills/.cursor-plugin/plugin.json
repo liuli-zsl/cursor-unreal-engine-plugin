@@ -1,6 +1,6 @@
 {
   "name": "cursor-unreal-engine-skills",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Operate Unreal Editor, look up UE 5.8 and 5.9 workflows and development topics, check upgrades and analyze recordings with Unreal Insights. Unofficial adaptation of Epic Games' Claude Code skills.",
   "author": {
     "name": "liuli-zsl"

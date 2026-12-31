@@ -7,15 +7,19 @@ description: "Look up UE 5.8 and 5.9 development topics, engine APIs, Blueprints
 
 Use this reference for a specific development question. Identify the target UE
 series from the request, the project or the engine installation. If it is
-unknown, ask before relying on a version-specific API. The indexes below
-are relative to the directory containing this file.
+unknown, ask before relying on a version-specific API.
+
+Read `library.json` beside this file. Resolve each path below against the
+absolute `root` field of that file. The shared library stays in its own
+checkout. If this file is absent on an older installation, use the existing
+`references` and `scripts` links here only when both point to the same library.
 
 | Scope | Start here |
 | --- | --- |
-| UE 5.8, 106 topics | [5.8 index](references/ue5.8.md) |
-| UE 5.9, 125 topics | [5.9 index](references/ue5.9.md) |
-| Game IQ, Master-Smith and OpenAgentQA, 4 shared topics | [Shared index](references/shared.md) |
-| Origin, pinned revisions and licenses | [Provenance](references/provenance.md) and [sources](references/sources.json) |
+| UE 5.8, 106 topics | `references/ue5.8.md` |
+| UE 5.9, 125 topics | `references/ue5.9.md` |
+| Game IQ, Master-Smith and OpenAgentQA, 4 shared topics | `references/shared.md` |
+| Origin, pinned revisions and licenses | `references/provenance.md` and `references/sources.json` |
 
 Follow the selected index to the relevant topic and only the supporting files
 needed for the answer. State the version, topic and source used. Check project
@@ -28,10 +32,10 @@ Insights and upgrade checks, [create-toolset](../create-toolset/SKILL.md) to
 extend a toolset and [unreal-skill](../unreal-skill/SKILL.md) to author an
 engine-side skill.
 
-If the index or scripts are missing, report which link is unavailable.
-Check both links from the local library checkout with
+If the index or scripts are missing, report the unavailable path.
+Check the configuration from the trusted library checkout with
 `python -B Tools/link_plugin.py "<Cursor plugin root>" --check`. The plugin
-root contains `mcp.json`. To repair a missing link, run the same command
+root contains `mcp.json`. To register the path, run the same command
 without `--check` with installation approval. Keep the shared library out of
 Cursor's standalone skills list. The four original skills and editor endpoint
-work independently of these links.
+work independently of the library.

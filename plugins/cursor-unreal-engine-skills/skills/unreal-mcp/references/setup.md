@@ -69,11 +69,11 @@ the standalone analysis process separate.
 {
   "mcpServers": {
     "unreal": {
-      "url": "${UNREAL_MCP_URL}"
+      "url": "${UNREAL_MCP_URL:-http://127.0.0.1:8000/mcp}"
     },
     "unreal-insights": {
       "command": "python",
-      "args": ["-B", "${CURSOR_PLUGIN_ROOT}/skills/all-skills/scripts/insights_mcp.py"]
+      "args": ["-I", "-B", "${CURSOR_PLUGIN_ROOT}/skills/all-skills/insights.py"]
     }
   }
 }
@@ -87,11 +87,22 @@ authentication by default; keep it on loopback.
 
 Cursor expands `${CURSOR_PLUGIN_ROOT}` to the installed plugin directory.
 If the Python process cannot find the script, check the
-[shared links](../../all-skills/SKILL.md) and the interpreter on Cursor's PATH.
+[shared library path](../../all-skills/SKILL.md) and the interpreter on Cursor's PATH.
 If the process responds with `insights_status`, check the local analysis
 binary via [recording diagnostics](../SKILL.md#performance-recordings-and-device-diagnostics).
 
-To inspect or change the editor endpoint:
+For a plugin loaded by `workspaceOpen` or `--plugin-dir`, check the plugin's
+local `.mcp.json` first. The path-based loader may omit Configure values.
+Set `mcpServers.unreal.url` in this ignored file to preserve an existing
+address, or use the process environment variable `UNREAL_MCP_URL` if no local
+override exists. The literal URL in `.mcp.json` has priority. Keep the
+remaining definitions in `mcp.json`. Substitute your editor's actual URL.
+
+```json
+{"mcpServers":{"unreal":{"url":"http://127.0.0.1:8000/mcp"}}}
+```
+
+For a conventional installation without overrides:
 
 1. Open **Plugins → Configure** for `cursor-unreal-engine-skills`.
 2. Edit **Unreal MCP URL**. Use an absolute `http` or `https` URL, for example
@@ -120,12 +131,12 @@ For multiple concurrently running editors at the same time:
 }
 ```
 
-3. Keep the plugin's `mcp.json` unchanged. In a linked installation it belongs
+3. Keep the plugin's `mcp.json` unchanged. In a path installation it belongs
    to the source checkout. The editor uses `unreal`. The separate stdio
    server `unreal-insights` analyzes recordings without an editor connection.
 
 `ModelContextProtocol.GenerateClientConfig` in UE has no Cursor target.
-Set `UNREAL_MCP_URL` in **Plugins → Configure**, or add a user or project MCP
+Use the matching address setting above, or add a user or project MCP
 entry, and do not silently disable or duplicate a working connection.
 
 ## Several editors on the same machine

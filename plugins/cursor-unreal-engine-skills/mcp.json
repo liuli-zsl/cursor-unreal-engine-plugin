@@ -1,11 +1,11 @@
 {
   "mcpServers": {
     "unreal": {
-      "url": "${UNREAL_MCP_URL}"
+      "url": "${UNREAL_MCP_URL:-http://127.0.0.1:8000/mcp}"
     },
     "unreal-insights": {
       "command": "python",
-      "args": ["-B", "${CURSOR_PLUGIN_ROOT}/skills/all-skills/scripts/insights_mcp.py"]
+      "args": ["-I", "-B", "${CURSOR_PLUGIN_ROOT}/skills/all-skills/insights.py"]
     }
   }
 }

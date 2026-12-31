@@ -11,8 +11,9 @@ even when both expose tools named `call_tool` or `list_toolsets`.
 
 ## Performance recordings and device diagnostics
 
-For an existing recording, PICO frame drops or profiling data, start with
-[Unreal Insights](../all-skills/references/unreal-mcp/insights.md). Cursor
+For an existing recording, PICO frame drops or profiling data, first resolve
+the [shared library](../all-skills/SKILL.md) from `../all-skills/library.json`
+and read `references/unreal-mcp/insights.md` under its absolute `root`. Cursor
 starts `unreal-insights` over stdio independently of the editor. Inspect the
 service's advertised tools. If only `insights_status` appears, read its
 diagnostic and check for a local UnrealInsightsMCP installation. To select an
@@ -27,23 +28,23 @@ recordings, launch a target or attach to a device without authorization.
 
 ## Upgrade and tool availability
 
-For a new engine build or missing tools, see the
-[upgrade checklist](../all-skills/references/unreal-mcp/discovery.md).
+For a new engine build or missing tools, locate the
+[shared library](../all-skills/SKILL.md) via `../all-skills/library.json`.
+Read `references/unreal-mcp/discovery.md` under its absolute `root`.
 Compare release notes, installed components and live tools separately.
-Run the following from the plugin root, replacing the placeholders. Use the
+Run the following from the library root, replacing the placeholders. Use the
 registry command only for an identified local HTTP editor with an explicit
 port and `/mcp` path. Keep custom endpoints intact.
 
 ```sh
-python -B skills/all-skills/scripts/review_release.py --version 5.9 --compare 5.8
-python -B skills/all-skills/scripts/audit_engine.py --engine "<new engine>" --compare "<previous engine>"
-python -B skills/all-skills/scripts/audit_registry.py --url "<confirmed editor URL>" --describe
+python -B scripts/review_release.py --version 5.9 --compare 5.8
+python -B scripts/audit_engine.py --engine "<new engine>" --compare "<previous engine>"
+python -B scripts/audit_registry.py --url "<confirmed editor URL>" --describe
 ```
 
 The release query uses Epic's website. Use `--html` and `--compare-html` with
 saved pages for offline checks. If shared references or scripts are missing,
-follow the [link checks](../all-skills/SKILL.md). Normal editor access below
-does not require a linked library.
+follow the [path checks](../all-skills/SKILL.md). Editor access works independently.
 
 ## Connection in Cursor
 
@@ -53,10 +54,11 @@ does not require a linked library.
   official first-setup address `http://127.0.0.1:8000/mcp` only when the user
   has not saved a Configure value. Approval prompts show this server as
   `plugin-cursor-unreal-engine-skills-unreal`.
-- To view or change the address, open **Plugins → Configure** for this plugin
-  and edit **Unreal MCP URL**. Cursor stores the saved value, so reinstalling
-  or upgrading the plugin does not reset it. The installed `mcp.json` is
-  read-only in Cursor. Use Configure to change the address.
+- When loading by absolute path, check `.mcp.json` in the plugin root first.
+  A literal `mcpServers.unreal.url` there overrides the editor server declared
+  in `mcp.json`. Cursor's `workspaceOpen` and `--plugin-dir` registrations can
+  omit previously saved **Plugins → Configure** variables. Preserve custom
+  addresses and check the [connection options](references/setup.md#4-connect-cursor).
 - If the Unreal Editor starts after Cursor loads the plugin, refresh or
   reconnect the `unreal` server in Cursor's MCP settings so the tool list is
   fetched again. A failed connect while the editor was down can stay
@@ -81,11 +83,12 @@ out-of-band probe, resolve the URL with
 [`scripts/resolve_mcp_url.py`](scripts/resolve_mcp_url.py) in this order:
 
 1. Explicit `--url` from the user or current task
-2. Environment `UNREAL_MCP_URL`
-3. Recent Cursor logs for this plugin's configured origin (Plugins → Configure)
-4. Target project's `EditorPerProjectUserSettings.ini` `ServerPortNumber` /
+2. Plugin-local `.mcp.json` with an explicit URL
+3. Environment `UNREAL_MCP_URL`
+4. Recent Cursor logs for this plugin's configured origin (Plugins → Configure)
+5. Target project's `EditorPerProjectUserSettings.ini` `ServerPortNumber` /
    `ServerUrlPath`
-5. Only then the first-setup default `http://127.0.0.1:8000/mcp`
+6. Only then the first-setup default `http://127.0.0.1:8000/mcp`
 
 Example against the open project:
 

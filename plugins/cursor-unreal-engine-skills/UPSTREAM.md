@@ -12,12 +12,15 @@ The upstream MIT license is preserved verbatim in `LICENSE`. The original C++ an
 
 ## Changes for Cursor
 
-- Version 0.2.0 adds a Cursor entry for [all-skills](skills/all-skills/SKILL.md).
-  Its two local directory links use the [shared library](https://github.com/liuli-zsl/unreal-engine-skills-library)
+- Version 0.2.1 supports an absolute path supplied by Cursor's `workspaceOpen`
+  event or `--plugin-dir`. The plugin-local `.mcp.json` can preserve a custom
+  editor URL when the host omits Configure settings. Local settings stay out of Git.
+- Version 0.2.0 added a Cursor entry for [all-skills](skills/all-skills/SKILL.md).
+  Since 0.2.1 its local `library.json` points to the [shared library](https://github.com/liuli-zsl/unreal-engine-skills-library)
   for UE development references, release and installation audits, registry
   checks and the stdio launcher for `unreal-insights`. Each source keeps its
   own permissions as recorded in the library's `references/provenance.md`
-  and `references/sources.json`. The linked data and Epic's executable remain
+  and `references/sources.json`. The shared data and Epic's executable remain
   outside this repository.
 
 - Replaced the Antigravity plugin manifest and `mcp_config.json` with a Cursor plugin manifest at `.cursor-plugin/plugin.json` and a root `.cursor-plugin/marketplace.json` whose `pluginRoot` is `plugins`.

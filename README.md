@@ -4,15 +4,13 @@ English | [简体中文](README.zh-CN.md)
 
 Use a local Cursor session to operate Unreal Editor through MCP, read version-matched built-in workflows for your project, or author toolsets and Unreal Agent Skills. This unofficial plugin adapts [Epic's Claude Code skills](https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin) and brings versioned UE workflow lookup into Cursor.
 
-Version **0.2.0** supports **UE 5.8 and 5.9**. Five skills cover editor control, built-in workflows, toolset development, engine skill authoring and 235 development topics. Analyze existing recordings with a separate Unreal Insights service and compare releases, engine installations and live tool inventories.
+Version **0.2.1** supports **UE 5.8 and 5.9**. Five skills cover editor control, built-in workflows, toolset development, engine skill authoring and 235 development topics. Analyze existing recordings with a separate Unreal Insights service and compare releases, engine installations and live tool inventories.
 
 [Run editor Python with AI agents](plugins/cursor-unreal-engine-skills/skills/unreal-mcp/references/python-agents.md). Check the engine version with a read-only script, then choose the matching toolset registration and test workflow.
 
 ## Install
 
-The repository is now `cursor-unreal-engine-plugin`. Keep the installation folder and plugin ID as `cursor-unreal-engine-skills` so Cursor can reuse the saved `UNREAL_MCP_URL`.
-
-Use a local Cursor installation and Python 3.11+ available as `python` on Cursor's PATH. Check out this plugin and the [shared library](https://github.com/liuli-zsl/unreal-engine-skills-library) once. Reuse any existing checkouts. On Windows, run PowerShell from the folder containing both repositories, adjusting `$library` if yours is elsewhere.
+Cursor can load `cursor-unreal-engine-skills` directly from your Git checkout. Have Python 3.11+ available as `python` on Cursor's PATH. Use one trusted checkout each of this plugin and the [shared library](https://github.com/liuli-zsl/unreal-engine-skills-library). Skip the clone commands for existing checkouts. Start PowerShell in the parent of both repositories and adjust the paths as needed.
 
 ```powershell
 git clone https://github.com/liuli-zsl/cursor-unreal-engine-plugin.git
@@ -21,19 +19,34 @@ $library = Resolve-Path ./unreal-engine-skills-library
 $plugin = Resolve-Path ./cursor-unreal-engine-plugin/plugins/cursor-unreal-engine-skills
 python -B "$library/Tools/link_plugin.py" "$plugin"
 python -B "$library/Tools/link_plugin.py" "$plugin" --check
-if ($LASTEXITCODE) { throw "Check the library paths" }
-$local = "$HOME/.cursor/plugins/local"
-if (!(Test-Path -LiteralPath $local)) { New-Item -ItemType Directory -Path $local -Force }
-if (!(Test-Path -LiteralPath "$local/cursor-unreal-engine-skills")) {
-    New-Item -ItemType Junction -Path "$local/cursor-unreal-engine-skills" -Target $plugin.Path
+if ($LASTEXITCODE) { throw "Check the library path" }
+python -I -B ./cursor-unreal-engine-plugin/Tools/workspace_open.py
+```
+
+Check that `root` in `$plugin/skills/all-skills/library.json` points to the shared checkout. The library tool migrates its two legacy directory links. Leave the standalone library unregistered. The four original skills and editor access continue to work without the library.
+
+**Desktop.** Merge this [workspaceOpen](https://cursor.com/docs/hooks#workspaceopen) entry into the user-level `~/.cursor/hooks.json`, preserving any existing entries. Replace both absolute paths with trusted paths to Python and [the entry script](Tools/workspace_open.py). The script ignores workspace input and returns only the plugin directory in its own checkout.
+
+```json
+{
+  "version": 1,
+  "hooks": {
+    "workspaceOpen": [
+      {"command": "C:/Python311/python.exe -I -B C:/Development/cursor-unreal-engine-plugin/Tools/workspace_open.py"}
+    ]
+  }
 }
 ```
 
-Check that Cursor's local entry resolves to this checkout. An existing `local` junction pointing at this repository's `plugins` directory already covers the plugin. If a different install occupies the name, review it before switching. Keep only one installation. Run **Developer: Reload Window**.
+**CLI.** For a single launch use `cursor-agent --plugin-dir "$plugin"`. Use one registration method at a time. The desktop event runs when you open a local workspace or change its folders. An empty window skips the event. Older clients can retain their existing `~/.cursor/plugins/local` source link.
 
-On macOS/Linux, use `python3` for the link commands and a directory symlink in `~/.cursor/plugins/local`. The stdio launcher expects `python` in Cursor's environment. The shared checkout supplies only `skills/all-skills/references` and `skills/all-skills/scripts` via local links. Avoid installing it as a second standalone skill. GitHub imports via [the marketplace manifest](.cursor-plugin/marketplace.json) need the same two links in the actual installed plugin root. If either is missing, rerun the link commands with the correct root. Original editor and built-in workflow functions work independently.
+**Migration.** Check the editor address in the previous installation. Path registration can omit values saved under **Plugins → Configure**. Preserve custom endpoints in `$plugin/.mcp.json` using the actual URL. This example uses UE's first-setup default. Keep any other entries intact.
 
-The plugin MCP server `unreal` connects directly to the Unreal Editor over Streamable HTTP. Its address is the plugin variable `UNREAL_MCP_URL`, which defaults to `http://127.0.0.1:8000/mcp`. Approval prompts show the server as `plugin-cursor-unreal-engine-skills-unreal`.
+```json
+{"mcpServers":{"unreal":{"url":"http://127.0.0.1:8000/mcp"}}}
+```
+
+Git ignores both `.mcp.json` and `library.json`. Verify the absolute directory in `pluginPaths`, then detach only the old install link, preserving its target and other plugins. Open a workspace, run **Developer: Reload Window** and check for five skills and the servers `unreal` and `unreal-insights`. If a checkout moves, update its path and repeat the check.
 
 ## Editor setup and first verification
 
@@ -47,7 +60,7 @@ A Cloud Agent or any agent running on another machine cannot reach the editor at
 
 ## Configure the endpoint and multiple editors
 
-Open **Plugins → Configure** for this plugin and edit **Unreal MCP URL**. Cursor stores the saved value, so reinstalling or upgrading the plugin does not reset it. The installed [`mcp.json`](plugins/cursor-unreal-engine-skills/mcp.json) stays read-only; leave that file unchanged and set the variable instead. Restore the first-setup address by setting the field back to `http://127.0.0.1:8000/mcp`.
+Path loading uses any literal editor URL in the plugin-local `.mcp.json` first. Without that override, set `UNREAL_MCP_URL` in Cursor's launch environment. Conventional installations can also use **Plugins → Configure → Unreal MCP URL**. Keep [mcp.json](plugins/cursor-unreal-engine-skills/mcp.json) unchanged so it continues to supply the independent Insights service.
 
 Run this from the repository root with your configured URL. A true `probe.ok` confirms MCP initialization. The probe rejects web pages and JSON-RPC errors. Use the read-only query above to verify the intended project.
 
@@ -69,14 +82,14 @@ Only when connecting to multiple concurrently running editors at once:
 }
 ```
 
-2. Leave the plugin's `mcp.json` unchanged. In a linked installation, editing it would modify the source checkout.
+2. Leave the plugin's `mcp.json` unchanged. Editing it would modify the source checkout.
 3. Agents must edit `~/.cursor/mcp.json` or a project's `.cursor/mcp.json` only when you explicitly ask them to.
 
 ## Reference, profiling and upgrades
 
-- Ask [all-skills](plugins/cursor-unreal-engine-skills/skills/all-skills/SKILL.md) for a UE 5.9 Niagara topic. The linked library provides 106 UE 5.8 topics, 125 UE 5.9 topics and 4 cross-version topics. Its sources and licenses are listed in `references/provenance.md` and `references/sources.json`. The library has its own update history.
+- Ask [all-skills](plugins/cursor-unreal-engine-skills/skills/all-skills/SKILL.md) for a UE 5.9 Niagara topic. The shared library provides 106 UE 5.8 topics, 125 UE 5.9 topics and 4 cross-version topics. Its sources and licenses are listed in `references/provenance.md` and `references/sources.json`. The library has its own update history.
 - To analyze an existing `.utrace`, give Cursor its local absolute path and ask for the platform, frame coverage and CPU/GPU bottlenecks. The independent `unreal-insights` stdio service starts the local `UnrealInsightsMCP` on demand. The editor can stay closed. If only `insights_status` appears, check its diagnostic. Select a compatible installation via `UE_ENGINE_ROOT` in Cursor's launch environment and reconnect.
-- For upgrade checks, follow [unreal-mcp](plugins/cursor-unreal-engine-skills/skills/unreal-mcp/SKILL.md#upgrade-and-tool-availability). The linked scripts compare release notes, installed programs and a confirmed editor's tool list separately. If shared files are missing or Python fails to start, check the links and interpreter as described above.
+- For upgrade checks, follow [unreal-mcp](plugins/cursor-unreal-engine-skills/skills/unreal-mcp/SKILL.md#upgrade-and-tool-availability). The shared scripts compare release notes, installed programs and a confirmed editor's tool list separately. If shared files are missing or Python fails to start, check the paths and interpreter as described above.
 
 ## Skills by source and engine version
 
@@ -117,7 +130,7 @@ Compilation, Live Coding, and scripts that trigger compilation require explicit 
 
 ## Verification
 
-For 0.2.0, all 18 offline tests passed with the library linked. The Cursor 3.36.4 discovery and configuration modules identified five skills and both MCP servers at the installed path. The stdio handshake and missing-engine diagnostic passed. These checks ran outside the Cursor UI.
+For 0.2.1, all 22 offline tests passed. Cursor 3.36.4's own loader read five skills and two MCP servers from the returned Git path. Checks covered the custom editor URL, 235 topics and standalone Insights handshake. Cursor's MCP client read Blueprint Basics from a temporary UE 5.9.0 project. The desktop UI was outside this check.
 
 The 0.1.4 endpoint probe completed MCP initialization on UE 5.8.4 and 5.9.0. The editor calls below were made with earlier versions.
 

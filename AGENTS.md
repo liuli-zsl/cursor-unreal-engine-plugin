@@ -8,11 +8,11 @@
 
 1. 仓库三份必备文档为根目录的 `AGENTS.md`、`README.md` 和仓库级变更记录的固定路径 `Tools/Docs/CHANGELOG.md`。修改首页时同步维护中文首页 `README.zh-CN.md`。
 2. `.cursor-plugin/marketplace.json` 位于仓库根目录，`metadata.pluginRoot` 为 `plugins`，唯一插件源为 `cursor-unreal-engine-skills`。
-3. `plugins/cursor-unreal-engine-skills/` 是可安装插件根目录。将 Cursor 的 `plugins/local` 联接到仓库 `plugins`，或在已有普通 `local` 目录内创建指向可安装插件根目录的同名联接。保留插件 ID `cursor-unreal-engine-skills`。不复制插件或共享资料，不覆盖其他本地插件。
+3. `plugins/cursor-unreal-engine-skills/` 是可安装插件根目录。优先使用用户级 `workspaceOpen` 返回源码绝对路径，单次命令行使用 `--plugin-dir`。旧安装迁移前核对自定义地址，避免重复加载。不复制插件或共享资料，不覆盖其他本地插件。
 4. 插件根目录包含：
    - `.cursor-plugin/plugin.json`（插件身份、版本与 `UNREAL_MCP_URL` 变量，也是本仓库的版本来源）
    - `mcp.json`（`unreal` 以 Streamable HTTP 直连 Unreal Editor，`unreal-insights` 单独走 stdio）
-   - `skills/`（五个技能目录。第五项 `all-skills` 的 `references`、`scripts` 由通用库 `Tools/link_plugin.py` 链接，链接目标在独立仓库维护，不得在本仓库内改动、纳入版本控制或解引用打包）
+   - `skills/`（五个技能目录。通用库 `Tools/link_plugin.py` 将共享资料根路径登记在 `all-skills/library.json`。此文件和插件根的 `.mcp.json` 仅限本机使用，不纳入 Git 或分发包）
    - `UPSTREAM.md`（来源链与适配差异记录）
    - `LICENSE`（MIT 许可证，保留 Epic Games 署名）
    - `assets/logo.svg`（插件图标）
@@ -21,8 +21,8 @@
 ## Cursor 格式约束
 
 - 使用 Cursor 插件清单 `.cursor-plugin/plugin.json`。本插件声明技能和 MCP，不附带 rules、agents、commands 或 hooks。
-- 编辑器服务键为 `unreal`。`url` 使用插件变量 `${UNREAL_MCP_URL}`，默认值为 `http://127.0.0.1:8000/mcp`。审批提示中的名称是 `plugin-cursor-unreal-engine-skills-unreal`。独立服务 `unreal-insights` 通过 `${CURSOR_PLUGIN_ROOT}` 展开脚本路径，日志不参与编辑器地址推断。
-- 用户在 **Plugins → Configure** 修改 `UNREAL_MCP_URL`。已保存的值由 Cursor 保管，重装或升级插件不会把它写回默认地址。安装副本里的 `mcp.json` 在 Cursor 中为只读，不要靠改那个文件来换地址。
+- 编辑器服务键为 `unreal`。保留 `UNREAL_MCP_URL` 变量和首次默认值 `http://127.0.0.1:8000/mcp`。独立服务 `unreal-insights` 通过 `${CURSOR_PLUGIN_ROOT}` 展开脚本路径，日志不参与编辑器地址推断。
+- 路径加载可能无法使用 **Plugins → Configure** 的保存值。先核对插件根本机 `.mcp.json` 中的 `unreal` 地址，再检查进程环境和宿主配置。不得覆盖已有地址。不要修改受 Git 跟踪的 `mcp.json` 来换端口。
 - 连接诊断与探测优先使用已配置地址（Configure / 工程 `ServerPortNumber`），禁止在存在配置时先探默认 `8000`。解析与探测脚本为 `skills/unreal-mcp/scripts/resolve_mcp_url.py`。
 - 同时连接多个编辑器时，在用户配置 `~/.cursor/mcp.json` 或项目配置 `.cursor/mcp.json` 中新增不同名的 `url` 条目。代理只在用户明确要求时才修改这两处配置。
 - 技能置于 `skills/<name>/SKILL.md`，frontmatter 的 `name` 与目录名一致，并包含 `description`。
@@ -31,7 +31,7 @@
 
 ## README 写作约定
 
-- 首页面向希望用本机 Cursor 操作 Unreal Editor 的开发者。开头说明编辑器操作、版本资料、工作流、录制分析和工具开发。优先说明插件和共享库两级链接、默认地址 `http://127.0.0.1:8000/mcp`、在目标 UE 编辑器启用 Unreal MCP 与工具集，以及在 Cursor 对话中通过“读取当前选中的 Actor”验证第一次连接。返回空列表也是有效结果。
+- 首页面向希望用本机 Cursor 操作 Unreal Editor 的开发者。开头说明编辑器操作、版本资料、工作流、录制分析和工具开发。优先说明插件和共享库的路径配置、默认地址 `http://127.0.0.1:8000/mcp`、在目标 UE 编辑器启用 Unreal MCP 与工具集，以及在 Cursor 对话中通过“读取当前选中的 Actor”验证第一次连接。返回空列表也是有效结果。
 - 从 `plugins/cursor-unreal-engine-skills/.cursor-plugin/plugin.json` 核对身份与版本，从 `mcp.json` 核对连接变量，从 `skills/*/SKILL.md` 核对技能入口，从 `Tools/Docs/CHANGELOG.md` 核对历史细节。仅将对读者有参考价值的验证结论保留在首页。
 - 更新首页后，逐一核对改动涉及的相对链接与命令参数，确保中英文首页（`README.md` 与 `README.zh-CN.md`）的版本号、安装步骤、地址配置与验证范围一致。
 - 本项目维护者为 `liuli-zsl`（非官方适配，未与 Epic Games 关联）。公开仓库为 `https://github.com/liuli-zsl/cursor-unreal-engine-plugin`，反馈入口为其 GitHub Issues。
@@ -76,6 +76,6 @@ git ls-files -- Tools/Docs/Plan/
 区分四个验证层级并在交付与文档中分开记录：
 
 1. **静态检查**：JSON 解析、Markdown 相对链接、技能 frontmatter、残留宿主词筛查、离线查找脚本单元测试。
-2. **本机插件目录**：确认 Cursor 安装入口解析到插件源码，独立核对通用库两处联接。分别记录 MCP 配置解析、独立工具握手及界面重载结果。
+2. **本机插件目录**：确认 Cursor 安装入口解析到插件源码，独立核对通用库路径和自定义端口。分别记录 MCP 配置解析、独立工具握手及界面重载结果。
 3. **编辑器只读调用**：在运行中的 UE 编辑器上先发现工具 schema，再串行执行真实只读 MCP 调用（例如读取选中 Actor 或关卡名）。
 4. **编辑与编译验证**：仅在用户明确授权后执行的编辑器修改或编译动作。

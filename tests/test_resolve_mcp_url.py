@@ -35,6 +35,20 @@ class ResolveMcpUrlTest(unittest.TestCase):
     def setUpClass(cls):
         cls.mod = load_module()
 
+    def setUp(self):
+        tmp = self.enterContext(tempfile.TemporaryDirectory())
+        self.enterContext(patch.object(self.mod, "LOCAL_CONFIG", Path(tmp) / ".mcp.json"))
+
+    def test_explicit_then_local_then_environment(self):
+        local = "http://127.0.0.1:9761/custom"
+        other = "http://127.0.0.1:8231/mcp"
+        self.mod.LOCAL_CONFIG.write_text(json.dumps({"mcpServers": {"unreal": {"url": local}}}))
+        with patch.dict(os.environ, {"UNREAL_MCP_URL": other}):
+            self.assertEqual(self.mod.resolve_url(other), (other, "--url"))
+            self.assertEqual(self.mod.resolve_url(), (local, "plugin .mcp.json"))
+            self.mod.LOCAL_CONFIG.unlink()
+            self.assertEqual(self.mod.resolve_url(), (other, "env UNREAL_MCP_URL"))
+
     def test_explicit_url_wins(self):
         url, source = self.mod.resolve_url("http://127.0.0.1:9999/mcp", allow_default=True)
         self.assertEqual(url, "http://127.0.0.1:9999/mcp")
