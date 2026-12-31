@@ -4,7 +4,7 @@ English | [简体中文](README.zh-CN.md)
 
 Use a local Cursor session to operate Unreal Editor through MCP, read version-matched built-in workflows for your project, or author toolsets and Unreal Agent Skills. This unofficial plugin adapts [Epic's Claude Code skills](https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin) and brings versioned UE workflow lookup into Cursor.
 
-Version **0.2.1** supports **UE 5.8 and 5.9**. Five skills cover editor control, built-in workflows, toolset development, engine skill authoring and 235 development topics. Analyze existing recordings with a separate Unreal Insights service and compare releases, engine installations and live tool inventories.
+Version **0.3.0** supports **UE 5.8 and 5.9**. Five skills cover editor control, built-in workflows, toolset development, engine skill authoring and 235 development topics. Analyze existing recordings with a separate Unreal Insights service and compare releases, engine installations and live tool inventories.
 
 [Run editor Python with AI agents](plugins/cursor-unreal-engine-skills/skills/unreal-mcp/references/python-agents.md). Check the engine version with a read-only script, then choose the matching toolset registration and test workflow.
 
@@ -23,7 +23,7 @@ if ($LASTEXITCODE) { throw "Check the library path" }
 python -I -B ./cursor-unreal-engine-plugin/Tools/workspace_open.py
 ```
 
-Check that `root` in `$plugin/skills/all-skills/library.json` points to the shared checkout. The library tool migrates its two legacy directory links. Leave the standalone library unregistered. The four original skills and editor access continue to work without the library.
+Check that `root` in `$plugin/skills/all-skills/library.json` points to the shared checkout. The library tool migrates its two legacy directory links. Leave the standalone library unregistered. Both MCP services use the library. Update existing checkouts to include `scripts/ue_mcp_router.py` before reconnecting.
 
 **Desktop.** Merge this [workspaceOpen](https://cursor.com/docs/hooks#workspaceopen) entry into the user-level `~/.cursor/hooks.json`, preserving any existing entries. Replace both absolute paths with trusted paths to Python and [the entry script](Tools/workspace_open.py). The script ignores workspace input and returns only the plugin directory in its own checkout.
 
@@ -40,19 +40,15 @@ Check that `root` in `$plugin/skills/all-skills/library.json` points to the shar
 
 **CLI.** For a single launch use `cursor-agent --plugin-dir "$plugin"`. Use one registration method at a time. The desktop event runs when you open a local workspace or change its folders. An empty window skips the event. Older clients can retain their existing `~/.cursor/plugins/local` source link.
 
-**Migration.** Check the editor address in the previous installation. Path registration can omit values saved under **Plugins → Configure**. Preserve custom endpoints in `$plugin/.mcp.json` using the actual URL. This example uses UE's first-setup default. Keep any other entries intact.
-
-```json
-{"mcpServers":{"unreal":{"url":"http://127.0.0.1:8000/mcp"}}}
-```
+**Migration.** The default is now `auto`. Keep any custom `unreal` URL in the plugin's local `.mcp.json` for manual mode. The manifest selects the tracked [mcp.json](plugins/cursor-unreal-engine-skills/mcp.json) for both services.
 
 Git ignores both `.mcp.json` and `library.json`. Verify the absolute directory in `pluginPaths`, then detach only the old install link, preserving its target and other plugins. Open a workspace, run **Developer: Reload Window** and check for five skills and the servers `unreal` and `unreal-insights`. If a checkout moves, update its path and repeat the check.
 
 ## Editor setup and first verification
 
 1. Open the target project in Unreal Editor, enable **Unreal MCP** (`ModelContextProtocol`) and **All Toolsets** (or the individual toolsets you need), and restart the editor if prompted.
-2. Confirm the MCP server is listening (UE 5.8 defaults auto-start to off; UE 5.9 defaults to on). To start it manually for the current session on port `8000`, run `ModelContextProtocol.StartServer 8000` in the editor console (`~`). See [setup.md](plugins/cursor-unreal-engine-skills/skills/unreal-mcp/references/setup.md).
-3. In a Cursor chat on the same machine as the editor, ask: **"Read the currently selected level actors using Unreal MCP without modifying the project."** A successful response returning an empty list means no actors are selected. If the editor started after Cursor loaded the plugin, refresh or reconnect the `unreal` server in Cursor's MCP settings.
+2. Confirm the editor's MCP server is listening. Each running editor needs its own available port. See [setup](plugins/cursor-unreal-engine-skills/skills/unreal-mcp/references/setup.md) for startup, including the optional launcher that chooses a free port.
+3. Open the same worktree in a local Cursor window and ask **“Use ue_status to verify this project's path and editor, then read the selected level actors without changing anything.”** An empty selection is a valid result. Reconnect `unreal` if the list of native tools is stale.
 
 When connected, use the tool catalog advertised by the running editor: UE 5.8 exposes `describe_toolset`, while UE 5.9 exposes `describe_toolsets` and `describe_tools`. With multiple editors open, assign distinct ports and verify the active project instance. See [`unreal-mcp`](plugins/cursor-unreal-engine-skills/skills/unreal-mcp/SKILL.md) and [operations.md](plugins/cursor-unreal-engine-skills/skills/unreal-mcp/references/operations.md).
 
@@ -60,30 +56,13 @@ A Cloud Agent or any agent running on another machine cannot reach the editor at
 
 ## Configure the endpoint and multiple editors
 
-Path loading uses any literal editor URL in the plugin-local `.mcp.json` first. Without that override, set `UNREAL_MCP_URL` in Cursor's launch environment. Conventional installations can also use **Plugins → Configure → Unreal MCP URL**. Keep [mcp.json](plugins/cursor-unreal-engine-skills/mcp.json) unchanged so it continues to supply the independent Insights service.
+**Automatic (default).** Open each worktree in its own window. The `unreal` stdio service uses the workspace root to find the nearest unique `.uproject`, checks its logs and editor settings, and verifies the project path, PID and instance ID returned by Unreal. Matching names alone are insufficient. An absent or ambiguous match stops the call. Automatic discovery leaves running editors and global settings untouched.
 
-Run this from the repository root with your configured URL. A true `probe.ok` confirms MCP initialization. The probe rejects web pages and JSON-RPC errors. Use the read-only query above to verify the intended project.
+In a multi-root window pass the absolute `project` on each `ue_status`, `ue_list_tools` and `ue_call_tool` request. Use the same approach when the client supplies no usable workspace. If several instances match the same file, include `instance_id`. Inspect each tool's schema before calling it.
 
-```sh
-python plugins/cursor-unreal-engine-skills/skills/unreal-mcp/scripts/resolve_mcp_url.py --url "http://127.0.0.1:8000/mcp" --probe --json
-```
+**Manual.** Set `UNREAL_MCP_MODE=manual` in Cursor's launch environment or **Plugins → Configure → Unreal MCP mode**, then reconnect. The plugin-local `.mcp.json` entry `mcpServers.unreal.url` takes priority over `UNREAL_MCP_URL` from the environment or Configure. The initial manual URL is `http://127.0.0.1:8000/mcp`. Path-based installs may omit saved Configure values. Keep any local URL intact when switching back to `auto`.
 
-Only when connecting to multiple concurrently running editors at once:
-
-1. Add a differently named Streamable HTTP entry in the user MCP config (`~/.cursor/mcp.json`) or the project MCP config (`.cursor/mcp.json`):
-
-```json
-{
-  "mcpServers": {
-    "unreal-mcp-8001": {
-      "url": "http://127.0.0.1:8001/mcp"
-    }
-  }
-}
-```
-
-2. Leave the plugin's `mcp.json` unchanged. Editing it would modify the source checkout.
-3. Agents must edit `~/.cursor/mcp.json` or a project's `.cursor/mcp.json` only when you explicitly ask them to.
+Manual mode is useful for remote editors and builds without Unreal instance metadata. Check the target independently when `ue_status` shows `verified: false`. Never edit the tracked MCP file to change ports.
 
 ## Reference, profiling and upgrades
 
@@ -129,6 +108,8 @@ The MCP connection can grant an agent broad live access to a running editor, inc
 Compilation, Live Coding, and scripts that trigger compilation require explicit user authorization.
 
 ## Verification
+
+For 0.3.0, 26 tests passed. Cursor 3.36.4’s plugin parser selected both stdio services with a legacy local URL present. The editor entry read the current level from two UE 5.9 worktrees in A → B → A order with single and multiple roots. Checks excluded a desktop UI reload, asset edits and compilation.
 
 For 0.2.1, all 22 offline tests passed. Cursor 3.36.4's own loader read five skills and two MCP servers from the returned Git path. Checks covered the custom editor URL, 235 topics and standalone Insights handshake. Cursor's MCP client read Blueprint Basics from a temporary UE 5.9.0 project. The desktop UI was outside this check.
 

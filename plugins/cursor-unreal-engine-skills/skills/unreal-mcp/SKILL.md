@@ -44,62 +44,40 @@ python -B scripts/audit_registry.py --url "<confirmed editor URL>" --describe
 
 The release query uses Epic's website. Use `--html` and `--compare-html` with
 saved pages for offline checks. If shared references or scripts are missing,
-follow the [path checks](../all-skills/SKILL.md). Editor access works independently.
+follow the [path checks](../all-skills/SKILL.md).
 
 ## Connection in Cursor
 
-- The plugin's [`mcp.json`](../../mcp.json) declares the MCP server `unreal`.
-  Cursor connects it directly to the Unreal Editor over Streamable HTTP. The
-  address is the plugin variable `UNREAL_MCP_URL`, which defaults to UE's
-  official first-setup address `http://127.0.0.1:8000/mcp` only when the user
-  has not saved a Configure value. Approval prompts show this server as
-  `plugin-cursor-unreal-engine-skills-unreal`.
-- When loading by absolute path, check `.mcp.json` in the plugin root first.
-  A literal `mcpServers.unreal.url` there overrides the editor server declared
-  in `mcp.json`. Cursor's `workspaceOpen` and `--plugin-dir` registrations can
-  omit previously saved **Plugins → Configure** variables. Preserve custom
-  addresses and check the [connection options](references/setup.md#4-connect-cursor).
-- If the Unreal Editor starts after Cursor loads the plugin, refresh or
-  reconnect the `unreal` server in Cursor's MCP settings so the tool list is
-  fetched again. A failed connect while the editor was down can stay
-  non-retryable until that refresh.
-- Discover the actual tool handles rather than guessing their names. Use the
-  tools the connected server advertises.
-- When connecting to multiple concurrently running editors at once, do not
-  edit the installed plugin's `mcp.json`. Add a differently named Streamable HTTP entry (for
-  example `"unreal-mcp-8001": {"url": "http://127.0.0.1:8001/mcp"}`) in the
-  user MCP config (`~/.cursor/mcp.json`) or the project MCP config
-  (`.cursor/mcp.json`).
-- An agent must edit `~/.cursor/mcp.json` or a project's `.cursor/mcp.json`
-  only when the user explicitly asks for that configuration change.
-- When the Unreal Editor is closed or its MCP server is stopped, Unreal tool
-  calls returning an offline error is expected.
+Use the `unreal` server in [mcp.json](../../mcp.json). Its stdio launcher reads
+the [shared library](../all-skills/SKILL.md) and runs `scripts/ue_mcp_router.py`.
+Keep all editor calls scoped to this conversation's worktree. Never select a
+project by its display name, recent client logs, the first listening port or
+another conversation's active editor.
 
 ## Connection test order
 
-When diagnosing reachability, **never lead with port 8000** if a configured
-address exists. Prefer the already-wired Cursor plugin MCP tools first. For an
-out-of-band probe, resolve the URL with
-[`scripts/resolve_mcp_url.py`](scripts/resolve_mcp_url.py) in this order:
+1. Identify the intended absolute `.uproject`. Call `ue_status` before using
+   editor tools. By default, the router uses Cursor's workspace, reads that
+   project's logs and settings, and checks Unreal's instance metadata. Compare
+   the returned project path, URL, PID, engine and instance with your target.
+2. For multiple roots or missing workspace data, supply the absolute `project`
+   on **every** `ue_status`, `ue_list_tools` and `ue_call_tool` call. For multiple
+   editors on the same project include the intended `instance_id` as well.
+   If the target is ambiguous, stop and clarify it. Do not change global
+   settings or substitute an editor from another worktree.
+3. Use `ue_list_tools` to list editor tools, then pass `name` to inspect a
+   schema. Call `ue_call_tool` with the same target, that `name` and its
+   `arguments` object. For a verified single workspace, the native handles
+   may also be available. Use the [discovery sequence](#discover-then-dispatch)
+   and confirm the current level with a read-only query.
+4. When a binding expires, verify the target again. Never automatically replay
+   a write. A missing endpoint calls for checking server startup and the project
+   log. Do not switch to a manual address to bypass an identity mismatch.
 
-1. Explicit `--url` from the user or current task
-2. Plugin-local `.mcp.json` with an explicit URL
-3. Environment `UNREAL_MCP_URL`
-4. Recent Cursor logs for this plugin's configured origin (Plugins → Configure)
-5. Target project's `EditorPerProjectUserSettings.ini` `ServerPortNumber` /
-   `ServerUrlPath`
-6. Only then the first-setup default `http://127.0.0.1:8000/mcp`
-
-Example against the open project:
-
-```sh
-python skills/unreal-mcp/scripts/resolve_mcp_url.py --project "<project root or .uproject>" --probe --json
-```
-
-Report the resolved `url` and `source`. With `--probe`, check `probe.ok`. An
-HTTP 200 can still carry a JSON-RPC error or an unrelated web page. UE 5.8
-may return an empty server name. After a successful handshake, verify the
-project identity and run a read-only tool before reporting editor access.
+Manual mode is opt-in. Follow the [connection options](references/setup.md#4-connect-cursor).
+A manual URL alone yields `verified: false`. Confirm its project, process and
+level independently before any change. Only change local, project or user
+configuration with explicit authorization.
 
 ## Cursor operating contract
 
@@ -119,7 +97,7 @@ project identity and run a read-only tool before reporting editor access.
 
 ## Discover, then dispatch
 
-Inspect the connected server's advertised tools. Use `list_toolsets` when you
+First [verify this worktree](#connection-test-order). Inspect the editor's advertised tools. Use `list_toolsets` when you
 need to find the toolset. Follow the route the server offers:
 
 | Advertised tools | How to obtain the schema |

@@ -12,6 +12,10 @@ The upstream MIT license is preserved verbatim in `LICENSE`. The original C++ an
 
 ## Changes for Cursor
 
+- Version 0.3.0 launches the shared library's `scripts/ue_mcp_router.py` through
+  [the Cursor adapter](skills/all-skills/editor.py). The default `auto` mode
+  checks the current project against Unreal instance metadata. The `manual`
+  mode retains the local URL and `UNREAL_MCP_URL` configuration.
 - Version 0.2.1 supports an absolute path supplied by Cursor's `workspaceOpen`
   event or `--plugin-dir`. The plugin-local `.mcp.json` can preserve a custom
   editor URL when the host omits Configure settings. Local settings stay out of Git.
@@ -24,10 +28,8 @@ The upstream MIT license is preserved verbatim in `LICENSE`. The original C++ an
   outside this repository.
 
 - Replaced the Antigravity plugin manifest and `mcp_config.json` with a Cursor plugin manifest at `.cursor-plugin/plugin.json` and a root `.cursor-plugin/marketplace.json` whose `pluginRoot` is `plugins`.
-- Connects directly to Unreal Editor over Streamable HTTP. `mcp.json` declares the server key `unreal` with `url` set to the plugin variable `${UNREAL_MCP_URL}`. The variable defaults to `http://127.0.0.1:8000/mcp`. Users change it under **Plugins → Configure**. Cursor keeps that saved value across reinstalls, and the installed `mcp.json` stays read-only.
-- Additional simultaneous editors use a differently named `url` entry in `~/.cursor/mcp.json` or the project's `.cursor/mcp.json`.
 - Updated skill, setup, and operations guidance for Cursor's MCP discovery, the Configure variable, and offline workflow lookup from the installed skill directory.
-- Added `skills/unreal-mcp/scripts/resolve_mcp_url.py` so connection probes resolve Configure / project port before the UE first-setup `8000` default.
+- Retained `skills/unreal-mcp/scripts/resolve_mcp_url.py` for explicit manual URL diagnostics.
 - Kept task-scoped guidance only (no hooks, no always-on rules, and no bundled build/test/cook runner). Did not carry over the Antigravity Node bridge, settings page, or the Codex and DeepSeek Harness settings services.
 
 ## Built-in workflows in 0.1.0

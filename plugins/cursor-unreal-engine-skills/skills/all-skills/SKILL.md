@@ -37,5 +37,5 @@ Check the configuration from the trusted library checkout with
 `python -B Tools/link_plugin.py "<Cursor plugin root>" --check`. The plugin
 root contains `mcp.json`. To register the path, run the same command
 without `--check` with installation approval. Keep the shared library out of
-Cursor's standalone skills list. The four original skills and editor endpoint
-work independently of the library.
+Cursor's standalone skills list. Both MCP services need this checkout. Verify
+`scripts/ue_mcp_router.py` for the editor and `scripts/insights_mcp.py` for Insights.

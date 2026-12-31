@@ -4,7 +4,7 @@
 
 在本地 Cursor 会话中通过 MCP 操作 Unreal Editor、按目标版本检索内置引擎工作流，或编写工具集与 Unreal Agent Skill。本插件基于 [Epic 官方 Claude Code 插件](https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin) 改编，为非官方适配版。
 
-当前版本 **0.2.1**，同一插件支持 **UE 5.8 和 5.9**。五个技能覆盖编辑器控制、内置工作流、工具集开发、引擎技能编写和 235 个开发专题。还可以通过独立的 Unreal Insights 服务分析已有录制，核对发布说明、引擎安装与在线工具变化。
+当前版本 **0.3.0**，同一插件支持 **UE 5.8 和 5.9**。五个技能覆盖编辑器控制、内置工作流、工具集开发、引擎技能编写和 235 个开发专题。还可以通过独立的 Unreal Insights 服务分析已有录制，核对发布说明、引擎安装与在线工具变化。
 
 [用 AI 智能体运行编辑器 Python](plugins/cursor-unreal-engine-skills/skills/unreal-mcp/references/python-agents.md)。先用只读示例核对引擎版本，再按版本选择工具集注册和测试方式。
 
@@ -23,7 +23,7 @@ if ($LASTEXITCODE) { throw "Check the library path" }
 python -I -B ./cursor-unreal-engine-plugin/Tools/workspace_open.py
 ```
 
-确认 `$plugin/skills/all-skills/library.json` 的 `root` 是共享库的绝对路径。旧版两条目录链接由通用库的路径工具迁移。通用库无需单独注册。未设置共享路径时，原有四项技能和编辑器连接仍可用。
+确认 `$plugin/skills/all-skills/library.json` 的 `root` 是共享库的绝对路径。旧版两条目录链接由通用库的路径工具迁移。通用库无需单独注册。两项 MCP 服务都依赖共享库。已有安装需要先更新到含 `scripts/ue_mcp_router.py` 的版本，再重连。
 
 **桌面版。** 将下面的 [workspaceOpen](https://cursor.com/docs/hooks#workspaceopen) 配置合并到用户级 `~/.cursor/hooks.json`。保留已有条目，替换 Python 和[入口脚本](Tools/workspace_open.py)的绝对路径。脚本只返回自身仓库内的插件目录，忽略工作区输入。仅使用可信的解释器和源码目录。
 
@@ -40,19 +40,15 @@ python -I -B ./cursor-unreal-engine-plugin/Tools/workspace_open.py
 
 **单次命令行。** 可选择 `cursor-agent --plugin-dir "$plugin"`。请保留一种加载入口。桌面方式在打开本机工作区或切换工作区文件夹时触发，空窗口不会执行。旧版本不支持此方式时，可保留已有的 `~/.cursor/plugins/local` 源码目录联接。
 
-**迁移已有安装。** 先核对旧安装的端口和路径。路径加载可能不带入 **Plugins → Configure** 的保存值。需要自定义地址时，在 `$plugin/.mcp.json` 中保留实际 `unreal` 地址。下例使用 UE 首次设置的默认地址。不要覆盖已有条目。
-
-```json
-{"mcpServers":{"unreal":{"url":"http://127.0.0.1:8000/mcp"}}}
-```
+**迁移已有安装。** 默认改为 `auto`。保留插件根目录 `.mcp.json` 中的自定义 `unreal` 地址，手动模式会使用它。插件清单指定由 [mcp.json](plugins/cursor-unreal-engine-skills/mcp.json) 加载两项服务。
 
 `.mcp.json` 和 `library.json` 是本机配置，Git 会忽略。核对 `pluginPaths` 指向正确源码后，只解除旧的插件安装联接，保留目标目录和其他插件。打开工作区，执行 **Developer: Reload Window**，检查五个技能和 `unreal`、`unreal-insights` 两项服务。若插件或共享库迁移位置，更新对应路径并再次验证。
 
 ## 编辑器配置与第一次连接验证
 
 1. 用 Unreal Editor 打开目标工程，启用 **Unreal MCP**（`ModelContextProtocol`）和 **All Toolsets**（或需要的单个工具集），如提示重启则重启编辑器。
-2. 确认 MCP 服务已监听（UE 5.8 默认关闭自动启动，UE 5.9 默认开启）。若需在当前会话手动启动 `8000` 端口，在编辑器控制台（`~`）执行 `ModelContextProtocol.StartServer 8000`。详见 [setup.md](plugins/cursor-unreal-engine-skills/skills/unreal-mcp/references/setup.md)。
-3. 在与编辑器同一台机器的 Cursor 对话中发送：“使用 Unreal MCP 读取当前选中的关卡 Actor，不修改工程。”成功返回空列表即表示当前无选中对象。若编辑器在 Cursor 加载插件之后才打开，在 Cursor 的 MCP 设置中刷新或重连 `unreal` 服务。
+2. 确认编辑器 MCP 已监听。每个编辑器各用一个可用端口。[连接说明](plugins/cursor-unreal-engine-skills/skills/unreal-mcp/references/setup.md)提供了手动启动和自动选择空闲端口的可选启动命令。
+3. 在同一台电脑上用 Cursor 打开对应工作树，对话中发送 **“用 ue_status 核对当前工程路径和编辑器，再只读查询当前选中的关卡 Actor。”** 空列表表示没有选中 Actor。若原生工具列表过期，重连 `unreal`。
 
 连接后按编辑器实际提供的工具发现目录：UE 5.8 使用 `describe_toolset`，UE 5.9 使用 `describe_toolsets` 和 `describe_tools`。多编辑器并行时请分配不同端口并核对当前工程实例。详见 [`unreal-mcp`](plugins/cursor-unreal-engine-skills/skills/unreal-mcp/SKILL.md) 与 [operations.md](plugins/cursor-unreal-engine-skills/skills/unreal-mcp/references/operations.md)。
 
@@ -60,30 +56,13 @@ Cloud Agent 或运行在另一台机器上的代理访问 `127.0.0.1` 时，到�
 
 ## 配置地址与多编辑器连接
 
-路径加载优先使用插件根目录 `.mcp.json` 的明确地址，也可以在没有此覆盖项时设置启动环境变量 `UNREAL_MCP_URL`。普通安装可使用 **Plugins → Configure → Unreal MCP URL**。请保留受版本控制的 [mcp.json](plugins/cursor-unreal-engine-skills/mcp.json)，其中仍提供独立的 Insights 服务。
+**自动模式（默认）。** 每棵工作树单独打开一个 Cursor 窗口。`unreal` 通过 stdio 接收工作区目录，向上查找最近且唯一的 `.uproject`，读取本工程日志和编辑器设置，再核对 Unreal 返回的工程绝对路径、进程 ID 和实例 ID。工程同名也能区分。找不到唯一匹配时停止调用，保留运行中的编辑器和全局配置。
 
-从仓库根目录运行以下命令时，请把示例地址换成实际配置。`probe.ok` 为 `true` 表示 MCP 初始化成功。普通网页和 JSON-RPC 报错会被判为失败。仍需用上面的只读查询核对目标工程。
+在多根窗口中，每次调用 `ue_status`、`ue_list_tools` 和 `ue_call_tool` 都传入绝对路径 `project`。客户端没有提供有效工作区时同样处理。同一工程文件打开多个实例时再传 `instance_id`。调用前先核对具体工具的参数。
 
-```sh
-python plugins/cursor-unreal-engine-skills/skills/unreal-mcp/scripts/resolve_mcp_url.py --url "http://127.0.0.1:8000/mcp" --probe --json
-```
+**手动模式。** 在启动 Cursor 的环境中设 `UNREAL_MCP_MODE=manual`，或在 **Plugins → Configure → Unreal MCP mode** 填 `manual`，然后重连。插件根目录 `.mcp.json` 中的 `mcpServers.unreal.url` 优先于环境变量或 Configure 中的 `UNREAL_MCP_URL`。首次手动地址为 `http://127.0.0.1:8000/mcp`。路径加载可能遗漏 Configure 的保存值。切回 `auto` 可以保留本机地址。
 
-仅在需要同时连接多个并行编辑器时：
-
-1. 在用户 MCP 配置（`~/.cursor/mcp.json`）或项目 MCP 配置（`.cursor/mcp.json`）中新增一个不同名的 Streamable HTTP 条目，例如：
-
-```json
-{
-  "mcpServers": {
-    "unreal-mcp-8001": {
-      "url": "http://127.0.0.1:8001/mcp"
-    }
-  }
-}
-```
-
-2. 保持插件的 `mcp.json` 不变。直接编辑该文件会修改仓库源码。
-3. 仅在用户明确要求时，才允许代理修改 `~/.cursor/mcp.json` 或项目的 `.cursor/mcp.json`。
+远程连接或缺少实例元数据的引擎可以使用手动模式。若 `ue_status` 返回 `verified: false`，请另行确认目标实例。换端口无需修改 Git 跟踪的 MCP 文件。
 
 ## 开发资料、录制分析和升级核查
 
@@ -129,6 +108,8 @@ MCP 连接允许代理对运行中的编辑器执行广泛操作，包括通过 
 触发编译、Live Coding 或间接触发编译的测试/脚本均需用户明确授权。
 
 ## 验证范围
+
+0.3.0 的 26 项测试通过。存在旧版本机地址时，Cursor 3.36.4 自带的插件解析器仍识别出两项 stdio 服务。编辑器入口在单根和多根下分别按 A → B → A 顺序读取两个 UE 5.9 工作树的当前关卡。未重载桌面界面、修改资产或编译。
 
 0.2.1 的 22 项离线测试通过。用 Cursor 3.36.4 自带的加载器从脚本返回的 Git 路径识别出 5 个技能和 2 项 MCP 服务，核对了自定义地址、235 个专题与独立 Insights 握手。通过 Cursor 的 MCP 客户端从 UE 5.9.0 临时工程读取了蓝图技能正文。未重启 Cursor 界面。
 

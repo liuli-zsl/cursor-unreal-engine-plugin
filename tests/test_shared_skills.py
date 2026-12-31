@@ -37,7 +37,16 @@ class PluginTests(unittest.TestCase):
             self.assertIn(f"\nname: {name}\n", entry)
             self.assertIn("\ndescription: ", entry)
         servers = read_json(PLUGIN / "mcp.json")["mcpServers"]
-        self.assertEqual(servers["unreal"], {"url": "${UNREAL_MCP_URL:-http://127.0.0.1:8000/mcp}"})
+        self.assertEqual(manifest["mcpServers"], "./mcp.json")
+        variables = manifest["variables"]["properties"]
+        self.assertEqual(variables["UNREAL_MCP_MODE"]["default"], "auto")
+        self.assertEqual(variables["UNREAL_MCP_URL"]["default"], "http://127.0.0.1:8000/mcp")
+        self.assertEqual(servers["unreal"], {
+            "command": "python",
+            "args": ["-I", "-B", "${CURSOR_PLUGIN_ROOT}/skills/all-skills/editor.py"],
+            "env": {"CURSOR_UNREAL_MODE": "${UNREAL_MCP_MODE:-auto}",
+                    "CURSOR_UNREAL_URL": "${UNREAL_MCP_URL:-http://127.0.0.1:8000/mcp}"},
+        })
         self.assertEqual(servers["unreal-insights"], {
             "command": "python",
             "args": ["-I", "-B", "${CURSOR_PLUGIN_ROOT}/skills/all-skills/insights.py"],

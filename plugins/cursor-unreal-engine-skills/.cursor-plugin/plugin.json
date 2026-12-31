@@ -1,6 +1,7 @@
 {
   "name": "cursor-unreal-engine-skills",
-  "version": "0.2.1",
+  "version": "0.3.0",
+  "mcpServers": "./mcp.json",
   "description": "Operate Unreal Editor, look up UE 5.8 and 5.9 workflows and development topics, check upgrades and analyze recordings with Unreal Insights. Unofficial adaptation of Epic Games' Claude Code skills.",
   "author": {
     "name": "liuli-zsl"
@@ -13,10 +14,16 @@
   "variables": {
     "type": "object",
     "properties": {
+      "UNREAL_MCP_MODE": {
+        "type": "string",
+        "title": "Unreal MCP mode",
+        "description": "auto verifies the current workspace against the editor. Use manual for a fixed URL.",
+        "default": "auto"
+      },
       "UNREAL_MCP_URL": {
         "type": "string",
         "title": "Unreal MCP URL",
-        "description": "Streamable HTTP address of the Unreal Editor MCP server. The default is the editor's first-setup address.",
+        "description": "Streamable HTTP address for manual mode only. A local .mcp.json URL takes priority.",
         "default": "http://127.0.0.1:8000/mcp"
       }
     }
