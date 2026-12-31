@@ -2,6 +2,10 @@
   "mcpServers": {
     "unreal": {
       "url": "${UNREAL_MCP_URL}"
+    },
+    "unreal-insights": {
+      "command": "python",
+      "args": ["-B", "${CURSOR_PLUGIN_ROOT}/skills/all-skills/scripts/insights_mcp.py"]
     }
   }
 }

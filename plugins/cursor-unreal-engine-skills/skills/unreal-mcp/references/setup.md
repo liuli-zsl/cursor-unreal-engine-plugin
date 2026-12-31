@@ -62,13 +62,18 @@ when diagnosing a discrepancy.
 
 ## 4. Connect Cursor
 
-The plugin's [`mcp.json`](../../../mcp.json) declares one Streamable HTTP server:
+The plugin's [`mcp.json`](../../../mcp.json) keeps the editor connection and
+the standalone analysis process separate.
 
 ```json
 {
   "mcpServers": {
     "unreal": {
       "url": "${UNREAL_MCP_URL}"
+    },
+    "unreal-insights": {
+      "command": "python",
+      "args": ["-B", "${CURSOR_PLUGIN_ROOT}/skills/all-skills/scripts/insights_mcp.py"]
     }
   }
 }
@@ -80,7 +85,13 @@ to that address directly. Approval prompts show the server as
 `plugin-cursor-unreal-engine-skills-unreal`. The local UE server has no token
 authentication by default; keep it on loopback.
 
-To inspect or change the endpoint for the plugin's single connection:
+Cursor expands `${CURSOR_PLUGIN_ROOT}` to the installed plugin directory.
+If the Python process cannot find the script, check the
+[shared links](../../all-skills/SKILL.md) and the interpreter on Cursor's PATH.
+If the process responds with `insights_status`, check the local analysis
+binary via [recording diagnostics](../SKILL.md#performance-recordings-and-device-diagnostics).
+
+To inspect or change the editor endpoint:
 
 1. Open **Plugins → Configure** for `cursor-unreal-engine-skills`.
 2. Edit **Unreal MCP URL**. Use an absolute `http` or `https` URL, for example
@@ -109,10 +120,9 @@ For multiple concurrently running editors at the same time:
 }
 ```
 
-3. Do **not** rely on editing the installed copy under
-   `%USERPROFILE%\.cursor\plugins\local\cursor-unreal-engine-skills\mcp.json`,
-   because reinstalling or updating the plugin overwrites the plugin directory.
-   The plugin's own server key stays `unreal`.
+3. Keep the plugin's `mcp.json` unchanged. In a linked installation it belongs
+   to the source checkout. The editor uses `unreal`. The separate stdio
+   server `unreal-insights` analyzes recordings without an editor connection.
 
 `ModelContextProtocol.GenerateClientConfig` in UE has no Cursor target.
 Set `UNREAL_MCP_URL` in **Plugins → Configure**, or add a user or project MCP

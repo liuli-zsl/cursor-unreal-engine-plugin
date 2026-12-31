@@ -4,7 +4,7 @@
 
 在本地 Cursor 会话中通过 MCP 操作 Unreal Editor、按目标版本检索内置引擎工作流，或编写工具集与 Unreal Agent Skill。本插件基于 [Epic 官方 Claude Code 插件](https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin) 改编，为非官方适配版。
 
-当前版本 **0.1.6**，同一插件支持 **UE 5.8 和 5.9**。三个源自上游的技能已同步 Epic **3.1.2** 更新，内容从 Antigravity 适配版 **0.1.8** 迁入。连接诊断优先使用 **Plugins → Configure** 中的地址与工程端口，不再默认先探 `8000`。
+当前版本 **0.2.0**，同一插件支持 **UE 5.8 和 5.9**。五个技能覆盖编辑器控制、内置工作流、工具集开发、引擎技能编写和 235 个开发专题。还可以通过独立的 Unreal Insights 服务分析已有录制，核对发布说明、引擎安装与在线工具变化。
 
 [用 AI 智能体运行编辑器 Python](plugins/cursor-unreal-engine-skills/skills/unreal-mcp/references/python-agents.md)。先用只读示例核对引擎版本，再按版本选择工具集注册和测试方式。
 
@@ -12,17 +12,26 @@
 
 仓库现名为 `cursor-unreal-engine-plugin`。安装目录和插件标识仍为 `cursor-unreal-engine-skills`，继续使用已保存的 `UNREAL_MCP_URL`。
 
-需要 Cursor，以及 Python 3（`python`，供离线工作流读取器使用）。在 Windows（PowerShell）中克隆仓库，再把可安装插件目录复制到 Cursor 的本地插件目录：
+需要本机 Cursor 和 Python 3.11 以上版本，确保 Cursor 能通过 PATH 找到 `python`。插件和[共享技能库](https://github.com/liuli-zsl/unreal-engine-skills-library)各保留一份工作目录。已有仓库时跳过对应的克隆命令。在 Windows 上，从两个仓库的父目录运行下面的 PowerShell 命令。如果共享库在其他目录，请调整 `$library`。
 
 ```powershell
 git clone https://github.com/liuli-zsl/cursor-unreal-engine-plugin.git
-cd cursor-unreal-engine-plugin
-robocopy plugins\cursor-unreal-engine-skills "$env:USERPROFILE\.cursor\plugins\local\cursor-unreal-engine-skills" /MIR /XD __pycache__
+git clone https://github.com/liuli-zsl/unreal-engine-skills-library.git
+$library = Resolve-Path ./unreal-engine-skills-library
+$plugin = Resolve-Path ./cursor-unreal-engine-plugin/plugins/cursor-unreal-engine-skills
+python -B "$library/Tools/link_plugin.py" "$plugin"
+python -B "$library/Tools/link_plugin.py" "$plugin" --check
+if ($LASTEXITCODE) { throw "Check the library paths" }
+$local = "$HOME/.cursor/plugins/local"
+if (!(Test-Path -LiteralPath $local)) { New-Item -ItemType Directory -Path $local -Force }
+if (!(Test-Path -LiteralPath "$local/cursor-unreal-engine-skills")) {
+    New-Item -ItemType Junction -Path "$local/cursor-unreal-engine-skills" -Target $plugin.Path
+}
 ```
 
-`robocopy` 退出码小于 `8` 表示成功。复制后执行 **Developer: Reload Window**。
+核对 Cursor 的安装入口确实指向当前源码。如果 `local` 已经联接到本仓库的 `plugins` 目录，直接沿用即可。同名目录属于其他安装时，先核实再切换，保留一处安装。执行 **Developer: Reload Window**。
 
-也可以在 **Customize → From GitHub Repository** 导入该仓库。仓库根目录包含 [`.cursor-plugin/marketplace.json`](.cursor-plugin/marketplace.json)。
+macOS 和 Linux 可用 `python3` 执行连接命令，在 `~/.cursor/plugins/local` 下使用目录符号链接。stdio 启动命令仍需 Cursor 环境能找到 `python`。共享库只通过两个链接提供 `skills/all-skills/references` 和 `skills/all-skills/scripts`，无需再注册独立技能。通过[市场清单](.cursor-plugin/marketplace.json)从 GitHub 导入时，也需对实际安装目录建立这两个链接。缺少链接时可以先使用原有编辑器和内置工作流功能，再对正确的插件目录重跑连接命令。
 
 插件 MCP 服务 `unreal` 通过 Streamable HTTP 直接连接 Unreal Editor。地址是插件变量 `UNREAL_MCP_URL`，默认 `http://127.0.0.1:8000/mcp`。审批提示中的名称是 `plugin-cursor-unreal-engine-skills-unreal`。
 
@@ -60,8 +69,14 @@ python plugins/cursor-unreal-engine-skills/skills/unreal-mcp/scripts/resolve_mcp
 }
 ```
 
-2. 保持已安装插件里的 `mcp.json` 不变。重装或更新插件会覆盖该目录。
+2. 保持插件的 `mcp.json` 不变。在目录联接安装中，改动该文件会修改仓库源码。
 3. 仅在用户明确要求时，才允许代理修改 `~/.cursor/mcp.json` 或项目的 `.cursor/mcp.json`。
+
+## 开发资料、录制分析和升级核查
+
+- 让 [all-skills](plugins/cursor-unreal-engine-skills/skills/all-skills/SKILL.md) 查询 UE 5.9 的 Niagara 专题。共享库中有 UE 5.8 的 106 个专题、UE 5.9 的 125 个专题及 4 个跨版本专题。共享库独立更新，来源与许可见库内 `references/provenance.md` 和 `references/sources.json`。
+- 已有 `.utrace` 时提供本机绝对路径，让 Cursor 核对平台、有效帧及 CPU/GPU 瓶颈。独立的 `unreal-insights` stdio 服务按需启动本机 `UnrealInsightsMCP`，编辑器可以关闭。若只看到 `insights_status`，先看诊断结果。可在启动 Cursor 的环境中用 `UE_ENGINE_ROOT` 指定兼容的引擎目录后重连。
+- 引擎升级时按 [unreal-mcp](plugins/cursor-unreal-engine-skills/skills/unreal-mcp/SKILL.md#upgrade-and-tool-availability) 的指引，分别比较发布说明、安装组件和已确认编辑器的在线工具列表。共享文件缺失或 Python 启动失败时，先检查上面的路径和运行环境。
 
 ## 技能来源与 UE 版本
 
@@ -102,6 +117,8 @@ MCP 连接允许代理对运行中的编辑器执行广泛操作，包括通过 
 
 ## 验证范围
 
+0.2.0 在链接共享库后通过 18 项离线测试。Cursor 3.36.4 的组件发现和配置解析模块在安装路径识别出 5 个技能和 2 个 MCP 服务。独立服务的 stdio 握手和引擎缺失诊断通过。这些检查均在 Cursor 界面之外完成。
+
 0.1.4 的连接探针已在 UE 5.8.4 和 5.9.0 完成 MCP 初始化。下表中的编辑器工具调用来自早期版本。
 
 | 范围 | 结果 |
@@ -120,7 +137,7 @@ MCP 连接允许代理对运行中的编辑器执行广泛操作，包括通过 
 | --- | --- |
 | [`plugins/cursor-unreal-engine-skills/`](plugins/cursor-unreal-engine-skills/) | 可安装插件根目录（`.cursor-plugin/plugin.json`、`mcp.json`、`skills/`、`UPSTREAM.md`、`LICENSE`、`assets/logo.svg`）。 |
 | [`.cursor-plugin/marketplace.json`](.cursor-plugin/marketplace.json) | 供日后从 GitHub 导入的仓库 marketplace 清单。 |
-| [`tests/`](tests/) | 离线工作流读取器的单元测试（`test_engine_workflows.py`）。 |
+| [`tests/`](tests/) | 离线工作流、地址解析、插件清单、共享库和 stdio 测试。 |
 | [`AGENTS.md`](AGENTS.md) | 维护约定、Cursor 格式约束与验证层级说明。 |
 | [`Tools/Docs/CHANGELOG.md`](Tools/Docs/CHANGELOG.md) | 逐版变更记录与验证范围。 |
 
@@ -135,7 +152,7 @@ python -m unittest discover -s tests -v
 ## 相关项目
 
 - [EpicGames/unreal-engine-skills-for-claude-code-plugin](https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin) — 上游 MIT 开源 Claude Code 插件。
-- [antigravity-unreal-engine-plugin](https://github.com/liuli-zsl/antigravity-unreal-engine-plugin)（0.1.8）— 兄弟 Antigravity 适配仓库，本插件的四个技能与工作流读取器从该版本迁入。
+- [antigravity-unreal-engine-plugin](https://github.com/liuli-zsl/antigravity-unreal-engine-plugin)（0.1.8）— 兄弟 Antigravity 适配仓库，本插件原有的四个技能与工作流读取器从该版本迁入。
 - `codex-unreal-engine-skills`（0.1.8，现为私有）— 兄弟 Codex 适配仓库，版本化工作流检索始于此版本。
 - [dsh-unreal-engine-plugin](https://github.com/liuli-zsl/dsh-unreal-engine-plugin)（1.2.0）— 兄弟 DeepSeek Harness 插件，插件图标来自其 `logo.svg`。
 

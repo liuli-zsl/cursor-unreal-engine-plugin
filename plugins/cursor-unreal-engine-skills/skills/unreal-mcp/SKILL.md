@@ -1,12 +1,49 @@
 ---
 name: unreal-mcp
-description: "Inspect or change a live Unreal Editor through Epic's official MCP. Use for editor Python (execute_python), asset tasks and connection diagnosis; skip conceptual Unreal questions that need no project access."
+description: "Operate Unreal Editor, run editor Python, diagnose connections, analyze Unreal Insights recordings (.utrace), CSV or device performance logs, and audit engine upgrades or missing MCP tools. For general UE development references use all-skills."
 ---
 
 # Unreal MCP for Cursor
 
-Use Epic's official Unreal MCP server and discover its live schemas. This package
-changes the client integration, not the Unreal tool implementations.
+Choose the service by the data requested. Inspect the actual advertised tool
+names and schemas. Keep editor and Insights calls on their respective servers
+even when both expose tools named `call_tool` or `list_toolsets`.
+
+## Performance recordings and device diagnostics
+
+For an existing recording, PICO frame drops or profiling data, start with
+[Unreal Insights](../all-skills/references/unreal-mcp/insights.md). Cursor
+starts `unreal-insights` over stdio independently of the editor. Inspect the
+service's advertised tools. If only `insights_status` appears, read its
+diagnostic and check for a local UnrealInsightsMCP installation. To select an
+installation, set `UE_ENGINE_ROOT` to its absolute path in Cursor's launch
+environment and reconnect. Do not change the editor endpoint.
+
+Use `trace_open` for an existing local `.utrace` and retain its session ID.
+Check platform, captured channels, time range and frame coverage before
+reporting CPU or GPU timings. With only CSV or device logs, examine their
+actual counters and units. State what is missing. Do not start or stop
+recordings, launch a target or attach to a device without authorization.
+
+## Upgrade and tool availability
+
+For a new engine build or missing tools, see the
+[upgrade checklist](../all-skills/references/unreal-mcp/discovery.md).
+Compare release notes, installed components and live tools separately.
+Run the following from the plugin root, replacing the placeholders. Use the
+registry command only for an identified local HTTP editor with an explicit
+port and `/mcp` path. Keep custom endpoints intact.
+
+```sh
+python -B skills/all-skills/scripts/review_release.py --version 5.9 --compare 5.8
+python -B skills/all-skills/scripts/audit_engine.py --engine "<new engine>" --compare "<previous engine>"
+python -B skills/all-skills/scripts/audit_registry.py --url "<confirmed editor URL>" --describe
+```
+
+The release query uses Epic's website. Use `--html` and `--compare-html` with
+saved pages for offline checks. If shared references or scripts are missing,
+follow the [link checks](../all-skills/SKILL.md). Normal editor access below
+does not require a linked library.
 
 ## Connection in Cursor
 
@@ -19,7 +56,7 @@ changes the client integration, not the Unreal tool implementations.
 - To view or change the address, open **Plugins → Configure** for this plugin
   and edit **Unreal MCP URL**. Cursor stores the saved value, so reinstalling
   or upgrading the plugin does not reset it. The installed `mcp.json` is
-  read-only in Cursor; do not edit that copy to change the address.
+  read-only in Cursor. Use Configure to change the address.
 - If the Unreal Editor starts after Cursor loads the plugin, refresh or
   reconnect the `unreal` server in Cursor's MCP settings so the tool list is
   fetched again. A failed connect while the editor was down can stay
@@ -27,8 +64,7 @@ changes the client integration, not the Unreal tool implementations.
 - Discover the actual tool handles rather than guessing their names. Use the
   tools the connected server advertises.
 - When connecting to multiple concurrently running editors at once, do not
-  edit the installed plugin's `mcp.json` (reinstalling or updating the plugin
-  overwrites that file). Add a differently named Streamable HTTP entry (for
+  edit the installed plugin's `mcp.json`. Add a differently named Streamable HTTP entry (for
   example `"unreal-mcp-8001": {"url": "http://127.0.0.1:8001/mcp"}`) in the
   user MCP config (`~/.cursor/mcp.json`) or the project MCP config
   (`.cursor/mcp.json`).

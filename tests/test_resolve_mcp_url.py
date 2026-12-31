@@ -40,6 +40,18 @@ class ResolveMcpUrlTest(unittest.TestCase):
         self.assertEqual(url, "http://127.0.0.1:9999/mcp")
         self.assertEqual(source, "--url")
 
+    def test_insights_logs_cannot_change_editor_url(self):
+        editor = "plugin-cursor-unreal-engine-skills-unreal"
+        unrelated = (f"{editor}-insights origin: http://localhost:4321/mcp\n"
+                     f"{editor}-insights connect ECONNREFUSED localhost:4321\n")
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp) / "mcpprocess.log"
+            with patch.object(self.mod, "candidate_log_files", return_value=[log]):
+                log.write_text(unrelated, encoding="utf-8")
+                self.assertIsNone(self.mod.read_cursor_log_url()[0])
+                log.write_text(f"{editor} origin: http://localhost:9999/mcp\n" + unrelated, encoding="utf-8")
+                self.assertEqual(self.mod.read_cursor_log_url()[0], "http://localhost:9999/mcp")
+
     def test_reject_invalid_endpoints_and_preserve_custom_path(self):
         for value in ("file:///not-mcp", "http://", "http://localhost:0", "http://localhost:65536/mcp"):
             with self.assertRaises(ValueError):

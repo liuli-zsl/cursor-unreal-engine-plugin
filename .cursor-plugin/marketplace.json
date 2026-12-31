@@ -4,14 +4,14 @@
     "name": "liuli-zsl"
   },
   "metadata": {
-    "description": "Cursor plugins for operating a local Unreal Editor and reading built-in UE 5.8 and 5.9 workflows.",
+    "description": "Unreal Editor, UE 5.8 and 5.9 development, upgrade checks and Unreal Insights in Cursor.",
     "pluginRoot": "plugins"
   },
   "plugins": [
     {
       "name": "cursor-unreal-engine-skills",
       "source": "cursor-unreal-engine-skills",
-      "description": "Operate a local Unreal Editor through Epic's Unreal MCP and read version-matched built-in UE 5.8 and 5.9 workflows from Cursor. Unofficial adaptation of Epic Games' Claude Code skills.",
+      "description": "Operate Unreal Editor, look up UE 5.8 and 5.9 workflows and development topics, check upgrades and analyze recordings with Unreal Insights. Unofficial adaptation of Epic Games' Claude Code skills.",
       "license": "MIT",
       "keywords": ["unreal-engine", "mcp", "cursor"],
       "category": "Developer Tools",

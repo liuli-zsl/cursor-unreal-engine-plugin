@@ -22,10 +22,8 @@ from urllib.parse import urlsplit
 from pathlib import Path
 
 DEFAULT_URL = "http://127.0.0.1:8000/mcp"
-PLUGIN_MARKERS = (
-    "plugin-cursor-unreal-engine-skills-unreal",
-    "cursor-unreal-engine-skills",
-)
+EDITOR_MARKER = "plugin-cursor-unreal-engine-skills-unreal"
+INSIGHTS_MARKER = EDITOR_MARKER + "-insights"
 ORIGIN_RE = re.compile(
     r"plugin-cursor-unreal-engine-skills-unreal.*?origin:\s*(https?://[^\s,)]+)",
     re.IGNORECASE | re.DOTALL,
@@ -125,7 +123,11 @@ def read_cursor_log_url() -> tuple[str | None, str]:
             text = path.read_text(encoding="utf-8", errors="ignore")
         except OSError:
             continue
-        if not any(marker in text for marker in PLUGIN_MARKERS):
+        # The stdio server's ID starts with the editor ID. Its log records
+        # must never supply an HTTP origin or a refused port for the editor.
+        if INSIGHTS_MARKER in text:
+            text = "\n".join(line for line in text.splitlines() if INSIGHTS_MARKER not in line)
+        if EDITOR_MARKER not in text:
             continue
         for pattern in (ORIGIN_RE, ORIGIN_ALT_RE):
             matches = list(pattern.finditer(text))
@@ -134,7 +136,7 @@ def read_cursor_log_url() -> tuple[str | None, str]:
                 return url, f"Cursor log {path}"
         # Fall back to the most recent refused configured port for this plugin.
         econn = list(ECONN_RE.finditer(text))
-        if econn and "plugin-cursor-unreal-engine-skills-unreal" in text:
+        if econn:
             host, port = econn[-1].group(1), int(econn[-1].group(2))
             return url_from_port(port, host=host), f"Cursor log refused port {path}"
     return None, "no Cursor plugin origin in recent logs"

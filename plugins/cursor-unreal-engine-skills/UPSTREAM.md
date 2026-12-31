@@ -12,6 +12,14 @@ The upstream MIT license is preserved verbatim in `LICENSE`. The original C++ an
 
 ## Changes for Cursor
 
+- Version 0.2.0 adds a Cursor entry for [all-skills](skills/all-skills/SKILL.md).
+  Its two local directory links use the [shared library](https://github.com/liuli-zsl/unreal-engine-skills-library)
+  for UE development references, release and installation audits, registry
+  checks and the stdio launcher for `unreal-insights`. Each source keeps its
+  own permissions as recorded in the library's `references/provenance.md`
+  and `references/sources.json`. The linked data and Epic's executable remain
+  outside this repository.
+
 - Replaced the Antigravity plugin manifest and `mcp_config.json` with a Cursor plugin manifest at `.cursor-plugin/plugin.json` and a root `.cursor-plugin/marketplace.json` whose `pluginRoot` is `plugins`.
 - Connects directly to Unreal Editor over Streamable HTTP. `mcp.json` declares the server key `unreal` with `url` set to the plugin variable `${UNREAL_MCP_URL}`. The variable defaults to `http://127.0.0.1:8000/mcp`. Users change it under **Plugins → Configure**. Cursor keeps that saved value across reinstalls, and the installed `mcp.json` stays read-only.
 - Additional simultaneous editors use a differently named `url` entry in `~/.cursor/mcp.json` or the project's `.cursor/mcp.json`.
